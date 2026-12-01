@@ -1,4 +1,4 @@
-import {mountCommunity} from './article-community.js?v=1';
+import {mountCommunity} from './article-community.js?v=2';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://nlckcelwfcoszbvqyeyr.supabase.co','sb_publishable_CrRNQGAZoc6TtT3wFe3sUg_hoYuupy8');
 const root=document.getElementById('standalone'),id=new URLSearchParams(location.search).get('id');
