@@ -62,10 +62,10 @@ async function exportReleasePackage(){
  }catch(e){msg('Export failed: '+(e?.message||e));}finally{button.disabled=false;}
 }
 $('export-release-package').addEventListener('click',exportReleasePackage);
-async function auth(){const {data:{user:u},error}=await db.auth.getUser();user=error?null:u;if(user){let {data:editor,error:ee}=await db.from('tribune_editors').select('user_id').eq('user_id',user.id).maybeSingle();if(ee||!editor){await db.auth.signOut();user=null;}}$('workspace').hidden=!user;$('auth-form').hidden=!!user;$('signout').hidden=!user;$('auth-message').textContent=user?'Signed in as '+user.email:'Sign in with your authorised Tribune email.';if(user){await articlesLoad();await editionsLoad();await loadComics();await loadPuzzles();}}
+async function auth(){const {data:{user:u},error}=await db.auth.getUser();user=error?null:u;if(user){let {data:editor,error:ee}=await db.from('tribune_editors').select('user_id').eq('user_id',user.id).maybeSingle();if(ee||!editor){await db.auth.signOut();user=null;}}$('workspace').hidden=!user;$('auth-form').hidden=!!user;$('signout').hidden=!user;$('auth-message').textContent=user?'Signed in as '+user.email:'Sign in with your authorised Tribune email.';if(user){await Promise.allSettled([articlesLoad(),editionsLoad(),loadComics(),loadPuzzles()]).then(results=>results.forEach((r,i)=>{if(r.status==='rejected'){console.error('Edition library load failed',i,r.reason);if(i===3)$('puzzle-status').textContent='Could not load puzzles: '+r.reason.message;}}));}}
 $('signin').onclick=async()=>{let email=$('email').value.trim();if(!email)return;$('auth-message').textContent='Sending link…';let {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});$('auth-message').textContent=error?'Sign-in failed: '+error.message:'Check your email for the secure sign-in link.';};
 $('signout').onclick=async()=>{await db.auth.signOut();user=null;await auth();};
-$('save').onclick=save;$('new').onclick=clear;$('refresh-articles').onclick=articlesLoad;for(let id of ['volume','issue','date'])$(id).addEventListener('input',proof);proof();auth();
+$('save').onclick=save;$('new').onclick=clear;$('refresh-articles').onclick=articlesLoad;for(let id of ['volume','issue','date'])$(id).addEventListener('input',proof);proof();
 const comicBucket='tribune-comic-drafts';
 let publishedComicLibrary=[];
 const reuseKey=id=>'tribune-production-reused-comics:'+id;
@@ -150,6 +150,7 @@ async function loadPuzzles(){
  if(error){$('puzzle-status').textContent='Could not load puzzles: '+error.message;return;}
  puzzles=data||[];const select=$('puzzle-select'),old=select.value;select.replaceChildren(new Option('— None —',''));for(const p of puzzles)select.add(new Option(p.title,p.id));select.value=puzzles.some(p=>p.id===old)?old:'';
  if(current){const e=editions.find(e=>e.id===current);if(e)select.value=e.crossword_draft_id||'';}
+ $('puzzle-status').textContent=puzzles.length+' saved crossword(s) available.';
 }
 async function addPuzzle(title,puzzle){
  const {error}=await db.from('tribune_prod_crossword_drafts').insert({editor_id:user.id,title,puzzle:validatePuzzle(puzzle)});
@@ -333,3 +334,5 @@ document.addEventListener('tribune:private-department-proof',async event=>{
  if(!data?.length)root.append(document.createTextNode('No matching private drafts found.'));
  root.scrollIntoView({behavior:'smooth',block:'start'});
 });
+
+ auth().catch(e=>console.error('Edition Manager initialization failed',e));
