@@ -1,4 +1,4 @@
-import {validatePuzzle,preparePlayer} from './crossword-compat.js?v=1';
+import {validatePuzzle,preparePlayer} from './crossword-compat.js?v=3';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://nlckcelwfcoszbvqyeyr.supabase.co','sb_publishable_CrRNQGAZoc6TtT3wFe3sUg_hoYuupy8');
 const $=id=>document.getElementById(id);let user=null,current=null,articles=[],editions=[],comics=[],puzzles=[];
@@ -170,7 +170,7 @@ $('upload-crossword').onclick=async()=>{
 $('preview-crossword').onclick=async()=>{
  const p=puzzles.find(p=>p.id===$('puzzle-select').value);if(!p){$('puzzle-status').textContent='Select a crossword first.';return;}
  try{
- const response=await fetch('crossword-1.html.html',{cache:'no-store'});if(!response.ok)throw new Error('Could not load crossword player.');
+ const response=await fetch('crossword-1.html.html?v=repair-3',{cache:'no-store'});if(!response.ok)throw new Error('Could not load crossword player.');
  let html=preparePlayer(await response.text(),p.puzzle,p.title,'private-'+p.id);
  const blob=new Blob([html],{type:'text/html'}),url=URL.createObjectURL(blob);window.open(url,'_blank');
  setTimeout(()=>URL.revokeObjectURL(url),120000);
@@ -235,7 +235,7 @@ async function previewEdition(edition){
  if(selectedPuzzle){
   const title=document.createElement('p');title.textContent='Selected puzzle: '+selectedPuzzle.title;crosswordProof.append(title);
   try{
-   const response=await fetch('crossword-1.html.html',{cache:'no-store'});if(!response.ok)throw Error('Crossword player unavailable');
+   const response=await fetch('crossword-1.html.html?v=repair-3',{cache:'no-store'});if(!response.ok)throw Error('Crossword player unavailable');
    let html=preparePlayer(await response.text(),selectedPuzzle.puzzle,selectedPuzzle.title,'private-'+selectedPuzzle.id);
    const frame=document.createElement('iframe');frame.title='Private crossword proof: '+selectedPuzzle.title;frame.style.cssText='width:100%;height:750px;border:2px solid #473b2c;background:#f5ecd5';frame.srcdoc=html;crosswordProof.append(frame);
   }catch(error){const warning=document.createElement('p');warning.textContent='Could not show crossword: '+error.message;crosswordProof.append(warning);}
